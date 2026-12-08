@@ -1,0 +1,13 @@
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+
+# Datos crudos (se descargan de Kaggle)
+data/raw/
+
+# Secretos de Streamlit
+.streamlit/secrets.toml
