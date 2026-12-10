@@ -1,0 +1,36 @@
+{
+  "metricas_test": {
+    "roc_auc": 0.8447040739879614,
+    "pr_auc": 0.6564621091699087,
+    "brier": 0.136107936501503
+  },
+  "estrategias_test": {
+    "No contactar a nadie": {
+      "contactados": 0,
+      "beneficio_usd": 0.0
+    },
+    "Contactar a todos": {
+      "contactados": 1409,
+      "beneficio_usd": 36748.0
+    },
+    "Umbral P(churn) >= 0,5": {
+      "contactados": 299,
+      "beneficio_usd": 39733.0
+    },
+    "Beneficio esperado > 0": {
+      "contactados": 667,
+      "beneficio_usd": 51972.0
+    }
+  },
+  "supuestos": {
+    "p_acepta": 0.3,
+    "horizonte_meses": 12,
+    "descuento_pct": 0.2,
+    "meses_descuento": 3,
+    "costo_contacto": 5.0
+  },
+  "versiones": {
+    "xgboost": "3.2.0",
+    "scikit-learn": "1.9.1"
+  }
+}
