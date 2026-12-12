@@ -109,3 +109,33 @@ with tab_cliente:
         st.dataframe(top_factores(sv[0]), hide_index=True)
     else:
         st.info("Escoge un cliente, revisa el formulario y presiona **Consultar modelo**.")
+
+with tab_cartera:
+    p_todos = pipe.predict_proba(clientes[FEATURES])[:, 1]
+    cartera = clientes[[C.ID_COL, "tenure", "Contract", "MonthlyCharges"]].copy()
+    cartera["P(churn)"] = p_todos.round(3)
+    cartera["Beneficio esperado (USD)"] = beneficio_esperado(
+        p_todos, cartera["MonthlyCharges"].to_numpy(), s
+    ).round(2)
+    cartera["Contactar"] = cartera["Beneficio esperado (USD)"] > 0
+    cartera = cartera.sort_values("Beneficio esperado (USD)", ascending=False)
+    a_contactar = cartera[cartera["Contactar"]]
+
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Clientes a contactar", f"{len(a_contactar):,} de {len(cartera):,}")
+    k2.metric("Ganancia esperada", f"USD {a_contactar['Beneficio esperado (USD)'].sum():,.0f}")
+    k3.metric("Costo de la campaña", f"USD {costo_oferta(a_contactar['MonthlyCharges'], s).sum():,.0f}")
+
+    acumulado = cartera["Beneficio esperado (USD)"].cumsum().to_numpy()
+    fig = go.Figure(go.Scatter(x=np.arange(1, len(acumulado) + 1), y=acumulado, mode="lines"))
+    fig.add_vline(x=len(a_contactar), line_dash="dash", line_color="gray",
+                  annotation_text="Corte recomendado")
+    fig.update_layout(title="Beneficio esperado acumulado",
+                      xaxis_title="Clientes contactados (de mayor a menor beneficio)",
+                      yaxis_title="USD")
+    st.plotly_chart(fig)
+
+    st.dataframe(cartera, hide_index=True)
+    st.download_button("Descargar lista de contacto (CSV)",
+                       a_contactar.to_csv(index=False).encode("utf-8"),
+                       file_name="clientes_a_contactar.csv", mime="text/csv")
