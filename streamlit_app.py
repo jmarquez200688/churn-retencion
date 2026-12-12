@@ -40,7 +40,29 @@ with st.sidebar:
         meses_descuento=st.slider("Meses de descuento", 1, 12, C.MESES_DESCUENTO),
         costo_contacto=st.number_input("Costo de contacto (USD)", 0.0, 100.0, C.COSTO_CONTACTO, 1.0),
     )
-    st.caption("Son supuestos, no datos del dataset. Movelos y mirá cómo cambia la decisión.")
+    st.caption("Son supuestos, no datos del dataset. Muevelo y observar cómo cambia la decisión.")
 
 st.title("¿A quién le ofrezco retención este mes?")
 tab_cliente, tab_cartera = st.tabs(["Consultar un cliente", "Cartera del mes"])
+
+with tab_cliente:
+    cid = st.selectbox("Cliente (sus datos se cargan abajo y puedes editarlos)", clientes[C.ID_COL])
+    base = clientes.set_index(C.ID_COL).loc[cid]
+
+    with st.form("form_cliente"):
+        col1, col2, col3 = st.columns(3)
+        datos = {
+            "tenure": col1.number_input("Meses como cliente", 0, 100, int(base["tenure"]), key=f"tenure_{cid}"),
+            "MonthlyCharges": col2.number_input("Cuota mensual (USD)", 0.0, 500.0, float(base["MonthlyCharges"]), key=f"mc_{cid}"),
+            "TotalCharges": col3.number_input("Total facturado (USD)", 0.0, 20000.0, float(base["TotalCharges"]), key=f"tc_{cid}"),
+        }
+        columnas = [col1, col2, col3]
+        for i, var in enumerate(CAT_COLS):
+            opciones = sorted(clientes[var].unique())
+            datos[var] = columnas[i % 3].selectbox(
+                var, opciones, index=opciones.index(base[var]), key=f"{var}_{cid}"
+            )
+        consultar = st.form_submit_button("Consultar modelo", type="primary")
+
+    if consultar:
+        st.session_state["consulta"] = {"cid": cid, "datos": datos}
