@@ -66,3 +66,46 @@ with tab_cliente:
 
     if consultar:
         st.session_state["consulta"] = {"cid": cid, "datos": datos}
+
+with tab_cliente:
+    if "consulta" in st.session_state:
+        consulta = st.session_state["consulta"]
+        X = pd.DataFrame([consulta["datos"]])[FEATURES]
+        p = float(pipe.predict_proba(X)[0, 1])
+        cuota = float(X["MonthlyCharges"].iloc[0])
+        valor = float(valor_cliente(cuota, s))
+        costo = float(costo_oferta(cuota, s))
+        benef = float(beneficio_esperado(p, cuota, s))
+
+        st.subheader(f"Resultado para {consulta['cid']}")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("P(churn)", f"{p:.0%}")
+        m2.metric("Valor del cliente", f"USD {valor:,.0f}")
+        m3.metric("Costo de la oferta", f"USD {costo:,.0f}")
+        m4.metric("Beneficio esperado", f"USD {benef:,.0f}")
+        if benef > 0:
+            st.success(f"Recomendación: CONTACTAR. Se espera ganar USD {benef:,.0f}.")
+        else:
+            st.warning(f"Recomendación: NO contactar. La oferta cuesta más de lo que se espera recuperar (USD {benef:,.0f}).")
+
+        g1, g2 = st.columns(2)
+        with g1:
+            tasas = np.linspace(0, 1, 101)
+            curva = beneficio_esperado(p, cuota, replace(s, p_acepta=tasas))
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=tasas, y=curva, mode="lines", name="Beneficio"))
+            fig.add_trace(go.Scatter(x=[s.p_acepta], y=[benef], mode="markers",
+                                     marker_size=12, name="Supuesto actual"))
+            fig.add_hline(y=0, line_dash="dash", line_color="gray")
+            fig.update_layout(title="Beneficio esperado según la tasa de aceptación",
+                              xaxis_title="P(acepta la oferta)", yaxis_title="USD",
+                              xaxis_tickformat=".0%")
+            st.plotly_chart(fig)
+        with g2:
+            st.markdown("**¿Por qué este riesgo?** (SHAP)")
+            sv = explicar(pipe, explainer, X)
+            shap.plots.waterfall(sv[0], max_display=10, show=False)
+            st.pyplot(plt.gcf(), clear_figure=True)
+        st.dataframe(top_factores(sv[0]), hide_index=True)
+    else:
+        st.info("Escoge un cliente, revisa el formulario y presiona **Consultar modelo**.")
