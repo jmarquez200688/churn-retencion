@@ -1,4 +1,6 @@
 # Changelog
+## [1.1.0]
+- README de portafolio con resultados, supuestos y captura de la app.
 ## [1.0.0]
 - EDA del dataset Telco Customer Churn.
 - Modelo XGBoost con evaluación de estrategias de contacto en USD.
